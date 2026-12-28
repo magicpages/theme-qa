@@ -56,7 +56,7 @@ export class GhostApiError extends Error {
   }
 }
 
-/** @param {string} url site URL, e.g. http://localhost:2399 */
+/** @param {string} url site URL, e.g. http://localhost:2399 or http://localhost:2399/blog */
 export function createAdminApi(url) {
   let cookie = null;
 
@@ -65,7 +65,7 @@ export function createAdminApi(url) {
     for (const [key, value] of Object.entries(query ?? {})) target.searchParams.set(key, value);
 
     // Ghost rejects session-authenticated requests without a matching Origin.
-    const headers = { Origin: url, Accept: 'application/json' };
+    const headers = { Origin: new URL(url).origin, Accept: 'application/json' };
     if (cookie) headers.Cookie = cookie;
     let payload;
     if (form) {

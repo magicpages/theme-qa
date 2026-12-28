@@ -38,8 +38,9 @@ test('profiles reject unknown keys and colour schemes', () => {
   assert.throws(() => normalise({ profiles: {} }, ctx()), /at least one profile/);
 });
 
-test('a theme cannot define a profile named "empty"', () => {
+test('a theme cannot use the profile names of the built-in runs', () => {
   assert.throws(() => normalise({ profiles: { empty: {} } }, ctx()), /reserved/);
+  assert.throws(() => normalise({ profiles: { subdirectory: {} } }, ctx()), /reserved/);
 });
 
 test('string urls expect 200, objects keep their own status', () => {

@@ -27,7 +27,7 @@ function load() {
 
 /**
  * @type {{
- *   run: 'checks' | 'lighthouse' | 'screenshots',
+ *   run: 'checks' | 'lighthouse' | 'screenshots' | 'subdirectory',
  *   manifest: { url: string, pages: { id: string, path: string, status: number, screenshot?: boolean, lighthouse?: boolean }[] },
  *   profile: { name: string, colorScheme?: 'light' | 'dark', custom?: object, settings?: object },
  *   colorSchemes: ('light' | 'dark')[],

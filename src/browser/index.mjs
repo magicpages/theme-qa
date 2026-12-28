@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMPTY_PROFILE } from '../config.mjs';
+import { BUILT_IN_PROFILES, SUBDIRECTORY_PROFILE } from '../config.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -27,9 +27,11 @@ const FIXTURES = join(PKG_ROOT, 'tests', 'fixtures.mjs');
 const IGNORED = 'theme-qa:ignored';
 const LIGHTHOUSE = 'theme-qa:lighthouse';
 
+const isBuiltIn = (profile) => Object.hasOwn(BUILT_IN_PROFILES, profile);
+
 /** Light and dark, unless the profile fixes one. */
 export function colorSchemes(config, profile) {
-  const fixed = profile === EMPTY_PROFILE ? null : config.profiles[profile].colorScheme;
+  const fixed = isBuiltIn(profile) ? null : config.profiles[profile].colorScheme;
   return fixed ? [fixed] : ['light', 'dark'];
 }
 
@@ -41,7 +43,7 @@ function runtimeFor(
   config,
   { run, manifest, profile, smoke, local, map, themeTests, resultsDir, screenshotsDir },
 ) {
-  const profileConfig = profile === EMPTY_PROFILE ? {} : config.profiles[profile];
+  const profileConfig = isBuiltIn(profile) ? {} : config.profiles[profile];
   return {
     run,
     manifest,
@@ -84,9 +86,8 @@ export async function runBrowserChecks(
   rmSync(resultsDir, { recursive: true, force: true });
   mkdirSync(resultsDir, { recursive: true });
 
-  // Theme specs assume the theme's seed content, which the empty site lacks.
-  const empty = profile === EMPTY_PROFILE;
-  let themeTests = !smoke && !empty && existsSync(config.tests) ? config.tests : null;
+  // Theme specs assume the theme's seed content and a site at the root.
+  let themeTests = !smoke && !isBuiltIn(profile) && existsSync(config.tests) ? config.tests : null;
   if (themeTests && local && !resolvesToThisPackage(themeTests)) {
     console.warn(
       `⚠ Skipping the theme's own specs in ${relative(config.dir, themeTests) || '.'}: ` +
@@ -100,7 +101,12 @@ export async function runBrowserChecks(
     !smoke &&
     profile === Object.keys(config.profiles)[0] &&
     manifest.pages.some((page) => page.lighthouse);
-  const runs = lighthouse ? ['checks', 'lighthouse'] : ['checks'];
+  const runs =
+    profile === SUBDIRECTORY_PROFILE
+      ? ['subdirectory']
+      : lighthouse
+        ? ['checks', 'lighthouse']
+        : ['checks'];
 
   const plan = local
     ? null
@@ -340,5 +346,5 @@ function printSummary(resultsDir, runs, budgets) {
     }
   }
 
-  console.log(`\nReport: ${join(resultsDir, 'checks-report', 'index.html')}`);
+  console.log(`\nReport: ${join(resultsDir, `${runs[0]}-report`, 'index.html')}`);
 }

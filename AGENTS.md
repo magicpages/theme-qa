@@ -49,8 +49,10 @@ theme-qa/
 4. `down`: remove the container.
 
 `run` does `check`, then `up --empty` + `test` on a fresh site with no posts
-(profile name `empty`, reserved: theme defaults, no theme specs), then `up` +
-`test` on the seeded site. Empty runs first so `--keep` leaves the seeded site.
+(profile name `empty`, reserved: theme defaults, no theme specs), then
+`up --subdirectory` + `test` on a site whose URL has a path (profile name
+`subdirectory`, reserved: only the status and link checks), then `up` + `test`
+on the seeded site. That one runs last so `--keep` leaves it.
 
 `visual --base <ref>` is separate and runs on pull requests. It builds this
 checkout and `<ref>` (checked out into a temporary git worktree, with its own
@@ -111,6 +113,7 @@ Keep these signatures stable; the CLI and the other modules depend on them.
 {
   "url": "http://localhost:2399",
   "ghostVersion": "6.x.y",
+  "subdirectory": "",
   "theme": "pod",
   "admin": { "email": "…", "password": "…" },
   "pages": [
@@ -120,6 +123,9 @@ Keep these signatures stable; the CLI and the other modules depend on them.
   "baseline": { "custom": { "color_scheme_default": "Light" }, "settings": { "title": "…" } }
 }
 ```
+
+`subdirectory` is empty except in the subdirectory run, where `url` and every
+page `path` include it.
 
 `pages` holds the standard templates (home, kitchen-sink post, plain post,
 style-guide page, tag, author, `/page/2/`, members-only post, 404), every URL a

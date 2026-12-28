@@ -44,6 +44,7 @@ reproduced locally with one command.
 | Translations | Keys present in `en.json` but missing in another locale. |
 | Pages load | Every template answers with the right status code: home, post, page, tag, author, pagination, 404, plus the theme's own routes. |
 | Console and network | JavaScript errors, theme assets that 404, libraries loaded from third-party CDNs. |
+| Subdirectory | Links and requests that leave out the subdirectory when Ghost runs in one (example.com/blog/), such as menu links printed without Ghost's `{{url}}` helper. |
 | Layout | Pages that scroll sideways at phone, tablet or desktop width, with the elements sticking out. |
 | Accessibility | [axe](https://github.com/dequelabs/axe-core) violations rated critical or serious, in light and dark mode. Keyboard basics: skip link, visible focus, menus that open and close with the keyboard. |
 | Performance | [Lighthouse](https://github.com/GoogleChrome/lighthouse) scores for the homepage and a post, against a budget per theme. Ghost's own apps (Portal, search, comments) are blocked during the run, so the score is the theme's. |
@@ -74,7 +75,7 @@ in three layers:
    `#features` and `#testimonials`.
 3. **Profiles.** Different combinations of custom settings. All browser checks
    run once per profile, plus once against a site with no posts to test empty
-   states.
+   states. A site in a subdirectory gets the page and link checks only.
 
 Test content is created by a script through Ghost's Admin API, not imported
 from an export file. Scripts keep working when Ghost changes its export format,
@@ -158,10 +159,10 @@ npx @magicpages/theme-qa run
 | Command | What it does |
 |---|---|
 | `check` | Builds and zips the theme, runs the static checks. No Docker needed. |
-| `up` | Starts Ghost on port 2399 with the theme and test content, and leaves it running. |
+| `up` | Starts Ghost on port 2399 with the theme and test content, and leaves it running. `--subdirectory` puts the site in a subdirectory. |
 | `test` | Runs the browser checks against the running Ghost. |
 | `down` | Removes the Ghost container. |
-| `run` | All of the above, on an empty site and then a seeded one. What CI runs. |
+| `run` | All of the above, on an empty site, one in a subdirectory and a seeded one. What CI runs. |
 | `visual --base <ref>` | Screenshots the theme at `<ref>` and as it is now, and writes the differences to `.theme-qa/visual/report.html`. |
 
 ## Reviewing visual changes

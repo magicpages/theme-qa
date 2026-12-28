@@ -7,7 +7,13 @@ import {
   supportedCards,
   versionAtLeast,
 } from '../src/ghost/seed/cards.mjs';
-import { idFromPath, limiter, pageEntry, settingsPayload } from '../src/ghost/seed/context.mjs';
+import {
+  idFromPath,
+  inSubdirectory,
+  limiter,
+  pageEntry,
+  settingsPayload,
+} from '../src/ghost/seed/context.mjs';
 import { postsPerPage } from '../src/ghost/seed/pagination.mjs';
 import { uploadTarget } from '../src/ghost/seed/media.mjs';
 import { TITLES } from '../src/ghost/seed/titles.mjs';
@@ -82,6 +88,13 @@ test('page ids come from the path and stay stable', () => {
     lighthouse: false,
   });
   assert.throws(() => pageEntry('a/'), /must start with "\/"/);
+});
+
+test('page paths get the subdirectory once, whether or not they already have it', () => {
+  assert.equal(inSubdirectory('/tag/news/', '/blog'), '/blog/tag/news/');
+  assert.equal(inSubdirectory('/blog/a-post/', '/blog'), '/blog/a-post/');
+  assert.equal(inSubdirectory('/blogroll/', '/blog'), '/blog/blogroll/');
+  assert.equal(inSubdirectory('/tag/news/', ''), '/tag/news/');
 });
 
 test('settings payload JSON-encodes navigation and rejects unknown keys', () => {

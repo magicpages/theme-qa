@@ -19,3 +19,8 @@ test('Ghost is told its public URL, matching the published port', () => {
   );
   assert.deepEqual(env, ['url=http://localhost:2400']);
 });
+
+test('the subdirectory is part of the URL Ghost is told', () => {
+  const args = runArgs({ ...config, ghost: { ...config.ghost, subdirectory: '/blog' } });
+  assert.ok(args.includes('url=http://localhost:2399/blog'));
+});
