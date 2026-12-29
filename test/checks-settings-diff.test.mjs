@@ -77,3 +77,83 @@ test('no tags is info and skipped', async () => {
   );
   assert.match(results[0].message, /No git tag/);
 });
+
+test('a removal listed in removedSettings is a warning, not an error', async () => {
+  const dir = repoWithTag(RELEASED);
+  const current = structuredClone(RELEASED);
+  delete current.config.custom.show_share;
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: current,
+    name: current.name,
+    removedSettings: ['show_share'],
+  });
+  assert.deepEqual(
+    results.filter((r) => r.level !== 'info').map((r) => [r.level, r.message]),
+    [
+      [
+        'warning',
+        'config.custom.show_share (in v1.0.0) is removed on purpose (removedSettings): customers lose their saved value, so say so in the release notes.',
+      ],
+    ],
+  );
+});
+
+test('removedSettings does not excuse other removals or type changes', async () => {
+  const dir = repoWithTag(RELEASED);
+  const current = structuredClone(RELEASED);
+  delete current.config.custom.show_share;
+  current.config.custom.accent = { type: 'color', default: '#000000' };
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: current,
+    name: current.name,
+    removedSettings: ['accent'],
+  });
+  const errors = results.filter((r) => r.level === 'error').map((r) => r.message);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /show_share \(in v1\.0\.0\) is gone/);
+  assert.match(errors[1], /accent changed type/);
+  assert.ok(
+    results.some(
+      (r) =>
+        r.level === 'warning' &&
+        /lists config\.custom\.accent, but package\.json still has it/.test(r.message),
+    ),
+  );
+});
+
+test('a listed setting package.json still has is reported even without a release tag', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'theme-qa-settings-'));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: RELEASED,
+    name: 'my-theme',
+    removedSettings: ['show_share'],
+  });
+  assert.deepEqual(
+    results.map((r) => r.level),
+    ['warning', 'info'],
+  );
+  assert.match(
+    results[0].message,
+    /lists config\.custom\.show_share, but package\.json still has it/,
+  );
+});
+
+test('removedSettings names that only exist on Object.prototype are not settings', async () => {
+  const dir = repoWithTag(RELEASED);
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: RELEASED,
+    name: 'my-theme',
+    removedSettings: ['constructor'],
+  });
+  assert.equal(results.filter((r) => r.level === 'warning').length, 0);
+  assert.ok(
+    results.some(
+      (r) => r.level === 'info' && /lists constructor, which v1\.0\.0 doesn't have/.test(r.message),
+    ),
+  );
+});

@@ -55,3 +55,16 @@ test('budgets override per category and keep the other defaults', () => {
   assert.equal(config.budgets.performance, 0.8);
   assert.equal(config.budgets.accessibility, 1);
 });
+
+test('removedSettings must be a list of setting keys', () => {
+  assert.deepEqual(normalise({}, ctx()).removedSettings, []);
+  assert.throws(
+    () => normalise({ removedSettings: 'hero_title' }, ctx()),
+    /list of custom setting keys/,
+  );
+  // A hole: .some() would skip it and let undefined through.
+  assert.throws(
+    () => normalise({ removedSettings: [, 'hero_title'] }, ctx()),
+    /list of custom setting keys/,
+  );
+});
