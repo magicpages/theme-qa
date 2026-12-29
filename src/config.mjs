@@ -84,6 +84,7 @@ export function normalise(raw, { dir, pkg, configPath }) {
     'budgets',
     'screenshots',
     'tests',
+    'removedSettings',
   ]);
   for (const key of Object.keys(raw)) {
     if (!known.has(key)) {
@@ -108,6 +109,11 @@ export function normalise(raw, { dir, pkg, configPath }) {
     throw new Error(
       '"seed" must be an async function: seed: async ({ post, page, tag }) => { ... }',
     );
+  }
+
+  const removedSettings = raw.removedSettings ?? [];
+  if (!Array.isArray(removedSettings) || removedSettings.some((key) => typeof key !== 'string')) {
+    throw new Error('"removedSettings" must be a list of custom setting keys.');
   }
 
   const profiles = raw.profiles ?? { default: {} };
@@ -165,5 +171,6 @@ export function normalise(raw, { dir, pkg, configPath }) {
       mask: raw.screenshots?.mask ?? [],
     },
     tests: resolve(dir, raw.tests ?? 'qa'),
+    removedSettings,
   };
 }

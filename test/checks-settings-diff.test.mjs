@@ -77,3 +77,48 @@ test('no tags is info and skipped', async () => {
   );
   assert.match(results[0].message, /No git tag/);
 });
+
+test('a removal listed in removedSettings is a warning, not an error', async () => {
+  const dir = repoWithTag(RELEASED);
+  const current = structuredClone(RELEASED);
+  delete current.config.custom.show_share;
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: current,
+    name: current.name,
+    removedSettings: ['show_share'],
+  });
+  assert.deepEqual(
+    results.filter((r) => r.level !== 'info').map((r) => [r.level, r.message]),
+    [
+      [
+        'warning',
+        'config.custom.show_share (in v1.0.0) is removed on purpose (removedSettings): customers lose their saved value, so say so in the release notes.',
+      ],
+    ],
+  );
+});
+
+test('removedSettings does not excuse other removals or type changes', async () => {
+  const dir = repoWithTag(RELEASED);
+  const current = structuredClone(RELEASED);
+  delete current.config.custom.show_share;
+  current.config.custom.accent = { type: 'color', default: '#000000' };
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: current,
+    name: current.name,
+    removedSettings: ['accent'],
+  });
+  const errors = results.filter((r) => r.level === 'error').map((r) => r.message);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /show_share \(in v1\.0\.0\) is gone/);
+  assert.match(errors[1], /accent changed type/);
+  assert.ok(
+    results.some(
+      (r) =>
+        r.level === 'warning' &&
+        /lists config\.custom\.accent, but package\.json still has it/.test(r.message),
+    ),
+  );
+});

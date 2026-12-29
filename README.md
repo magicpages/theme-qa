@@ -118,6 +118,7 @@ export default {
 | `budgets` | Minimum Lighthouse scores per category, 0 to 1. |
 | `screenshots` | `viewports` and `mask` selectors for the visual comparison. |
 | `build`, `zip` | Commands to build and package the theme. Default: the theme's `build` and `zip` scripts. |
+| `removedSettings` | Custom setting keys removed on purpose since the last release tag, for a major release. The settings check reports them as warnings instead of errors; any other removed or retyped setting still fails. |
 
 Theme-specific tests go in `qa/*.spec.mjs` and run next to the shared ones:
 
