@@ -10,6 +10,7 @@ import { seedBase, siteSettings } from './seed/base.mjs';
 import { findCardMarkers } from './seed/cards.mjs';
 import {
   createSeedContext,
+  inSubdirectory,
   pageEntry,
   putCustomSettings,
   settingsPayload,
@@ -243,13 +244,14 @@ export async function provision(config, { url, zipPath, empty = false }) {
     [...standard, pageEntry('/theme-qa-missing/', { id: 'not-found', status: 404 })],
     // A URL that only exists once there is content opts out with `empty: false`.
     empty ? config.urls.filter((entry) => entry.empty !== false) : config.urls,
-  );
+  ).map((page) => ({ ...page, path: inSubdirectory(page.path, config.ghost.subdirectory) }));
   await warmImageSizes(url, pages);
 
   const manifest = {
     url,
     ghostVersion: version,
     empty,
+    subdirectory: config.ghost.subdirectory,
     theme: theme.name,
     admin: { email: OWNER.email, password: OWNER.password },
     pages,

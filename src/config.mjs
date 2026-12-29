@@ -18,6 +18,21 @@ export const CONFIG_FILE = 'theme-qa.config.mjs';
  */
 export const EMPTY_PROFILE = 'empty';
 
+/**
+ * The run against a site installed in a subdirectory (example.com/blog/), for
+ * links that leave it out. Like the empty run: theme defaults, own Ghost site.
+ */
+export const SUBDIRECTORY_PROFILE = 'subdirectory';
+
+/** No theme route may start with this, or a page path would be ambiguous. */
+export const SUBDIRECTORY = '/theme-qa-subdirectory';
+
+/** Runs theme-qa defines itself, by reserved profile name. */
+export const BUILT_IN_PROFILES = {
+  [EMPTY_PROFILE]: 'a site with no posts',
+  [SUBDIRECTORY_PROFILE]: 'a site in a subdirectory',
+};
+
 /** Base content groups a theme can switch off with `base.exclude`. */
 export const BASE_GROUPS = [
   'cards',
@@ -123,9 +138,9 @@ export function normalise(raw, { dir, pkg, configPath }) {
   const profiles = raw.profiles ?? { default: {} };
   if (Object.keys(profiles).length === 0) throw new Error('"profiles" needs at least one profile.');
   for (const [profileName, profile] of Object.entries(profiles)) {
-    if (profileName === EMPTY_PROFILE) {
+    if (Object.hasOwn(BUILT_IN_PROFILES, profileName)) {
       throw new Error(
-        `"${EMPTY_PROFILE}" is reserved for the run against a site with no posts. Rename that profile.`,
+        `"${profileName}" is reserved for the run against ${BUILT_IN_PROFILES[profileName]}. Rename that profile.`,
       );
     }
     for (const key of Object.keys(profile)) {
@@ -159,6 +174,8 @@ export function normalise(raw, { dir, pkg, configPath }) {
       image: raw.ghost?.image ?? 'ghost',
       version: raw.ghost?.version ?? '6-alpine',
       port: raw.ghost?.port ?? 2399,
+      // Set by the CLI for the subdirectory run, not by themes.
+      subdirectory: '',
     },
     base: { exclude },
     seed: raw.seed ?? null,

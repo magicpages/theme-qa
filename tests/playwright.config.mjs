@@ -1,7 +1,8 @@
 // Playwright config for one profile. runBrowserChecks starts Playwright twice:
 // `checks` (shared specs plus the theme's own) and then `lighthouse`, so the
 // performance scores aren't measured while other workers load the CPU.
-// captureScreenshots starts it with `screenshots` for a visual comparison.
+// captureScreenshots starts it with `screenshots` for a visual comparison, and
+// the site in a subdirectory gets `subdirectory` instead of `checks`.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,9 @@ const specs = (names) => new RegExp(`/(${names.join('|')})\\.spec\\.mjs$`);
 const projects = {
   lighthouse: () => [
     { name: 'lighthouse', testDir: here, testMatch: specs(['lighthouse']), timeout: 180_000 },
+  ],
+  subdirectory: () => [
+    { name: 'subdirectory', testDir: here, testMatch: specs(['status', 'subdirectory']) },
   ],
   screenshots: () => [{ name: 'screenshots', testDir: here, testMatch: specs(['screenshots']) }],
   checks: () => [

@@ -35,6 +35,16 @@ export function pageEntry(path, { id, status = 200, screenshot = true, lighthous
   return { id: id ?? idFromPath(path), path, status, screenshot, lighthouse };
 }
 
+/**
+ * Adds the site's subdirectory to a page path. Paths read from a resource's URL
+ * already have it, paths written by hand (`/tag/news/`) don't.
+ * @param {string} path
+ * @param {string} subdirectory `''` or e.g. `/blog`
+ */
+export function inSubdirectory(path, subdirectory) {
+  return path.startsWith(`${subdirectory}/`) ? path : `${subdirectory}${path}`;
+}
+
 /** Admin API settings take strings; navigation and friends are JSON. */
 export function settingsPayload(values, knownKeys) {
   const unknown = Object.keys(values).filter((key) => !knownKeys.has(key));

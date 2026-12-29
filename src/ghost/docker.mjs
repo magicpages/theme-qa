@@ -16,9 +16,9 @@ export function containerName(config) {
   return `theme-qa-${config.name}`;
 }
 
-/** @param {{ ghost: { port: number } }} config */
+/** @param {{ ghost: { port: number, subdirectory?: string } }} config */
 export function ghostUrl(config) {
-  return `http://localhost:${config.ghost.port}`;
+  return `http://localhost:${config.ghost.port}${config.ghost.subdirectory ?? ''}`;
 }
 
 async function docker(args) {

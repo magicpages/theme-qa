@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import semver from 'semver';
-import { loadConfig, EMPTY_PROFILE } from '../src/config.mjs';
+import { loadConfig, EMPTY_PROFILE, SUBDIRECTORY, SUBDIRECTORY_PROFILE } from '../src/config.mjs';
 import { buildTheme, packageTheme, installDependencies } from '../src/theme.mjs';
 import { runStaticChecks, printStaticResults } from '../src/checks/index.mjs';
 import {
@@ -31,7 +31,8 @@ Commands:
   up        Start Ghost in Docker, install the theme and add test content
   test      Run the browser checks against the running Ghost, once per profile
   down      Stop and remove the Ghost container
-  run       check + up + test + down, on an empty site and a seeded one (what CI runs)
+  run       check + up + test + down, on an empty site, one in a subdirectory and a
+            seeded one (what CI runs)
   visual    Screenshot the theme as it is at --base and as it is now, on one seeded
             Ghost, and write the differences to .theme-qa/visual/report.html
 
@@ -44,6 +45,7 @@ Options:
   --base <ref>             visual: the branch, tag or commit to compare with
   --local                  Run the browser on this machine instead of in Docker
   --empty                  up: leave out all test content, to check empty states
+  --subdirectory           up: install Ghost in a subdirectory, to check links
   --keep                   run, visual: leave the seeded Ghost running afterwards
   -h, --help               Show this help
 `;
@@ -59,6 +61,7 @@ const { values, positionals } = parseArgs({
     base: { type: 'string' },
     local: { type: 'boolean', default: false },
     empty: { type: 'boolean', default: false },
+    subdirectory: { type: 'boolean', default: false },
     keep: { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
@@ -93,9 +96,12 @@ async function check() {
   return { ok: report.ok, zipPath };
 }
 
-async function up(zipPath, { empty = false } = {}) {
-  const ghost = await startGhost(config);
-  const manifest = await provision(config, { url: ghost.url, zipPath, empty });
+async function up(zipPath, { empty = false, subdirectory = false } = {}) {
+  const site = subdirectory
+    ? { ...config, ghost: { ...config.ghost, subdirectory: SUBDIRECTORY } }
+    : config;
+  const ghost = await startGhost(site);
+  const manifest = await provision(site, { url: ghost.url, zipPath, empty });
   console.log(`\nGhost is running at ${manifest.url}`);
   console.log(
     `Admin: ${manifest.url}/ghost/  ${manifest.admin.email} / ${manifest.admin.password}`,
@@ -105,7 +111,15 @@ async function up(zipPath, { empty = false } = {}) {
 
 async function test() {
   const manifest = readManifest(config);
-  // An empty site has exactly one run: theme defaults, no profiles.
+  // These sites have exactly one run each: theme defaults, no profiles.
+  if (manifest.subdirectory) {
+    console.log(`\n── Site in a subdirectory`);
+    return runBrowserChecks(config, {
+      manifest,
+      profile: SUBDIRECTORY_PROFILE,
+      local: values.local,
+    });
+  }
   if (manifest.empty) {
     console.log(`\n── Empty site`);
     return runBrowserChecks(config, {
@@ -219,7 +233,10 @@ try {
       break;
     case 'up':
       await buildTheme(config);
-      await up(await packageTheme(config), { empty: values.empty });
+      await up(await packageTheme(config), {
+        empty: values.empty,
+        subdirectory: values.subdirectory,
+      });
       break;
     case 'test':
       ok = (await test()).ok;
@@ -236,6 +253,9 @@ try {
         // first so --keep leaves the seeded site up for debugging.
         if (!values.smoke) {
           await up(checked.zipPath, { empty: true });
+          ok = (await test()).ok && ok;
+          // Ghost's URL is fixed at boot, so this needs its own site too.
+          await up(checked.zipPath, { subdirectory: true });
           ok = (await test()).ok && ok;
         }
         await up(checked.zipPath);
