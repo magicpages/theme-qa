@@ -62,4 +62,9 @@ test('removedSettings must be a list of setting keys', () => {
     () => normalise({ removedSettings: 'hero_title' }, ctx()),
     /list of custom setting keys/,
   );
+  // A hole: .some() would skip it and let undefined through.
+  assert.throws(
+    () => normalise({ removedSettings: [, 'hero_title'] }, ctx()),
+    /list of custom setting keys/,
+  );
 });

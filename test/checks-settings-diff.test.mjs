@@ -122,3 +122,38 @@ test('removedSettings does not excuse other removals or type changes', async () 
     ),
   );
 });
+
+test('a listed setting package.json still has is reported even without a release tag', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'theme-qa-settings-'));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: RELEASED,
+    name: 'my-theme',
+    removedSettings: ['show_share'],
+  });
+  assert.deepEqual(
+    results.map((r) => r.level),
+    ['warning', 'info'],
+  );
+  assert.match(
+    results[0].message,
+    /lists config\.custom\.show_share, but package\.json still has it/,
+  );
+});
+
+test('removedSettings names that only exist on Object.prototype are not settings', async () => {
+  const dir = repoWithTag(RELEASED);
+  const results = await checkSettingsDiff({
+    dir,
+    pkg: RELEASED,
+    name: 'my-theme',
+    removedSettings: ['constructor'],
+  });
+  assert.equal(results.filter((r) => r.level === 'warning').length, 0);
+  assert.ok(
+    results.some(
+      (r) => r.level === 'info' && /lists constructor, which v1\.0\.0 doesn't have/.test(r.message),
+    ),
+  );
+});

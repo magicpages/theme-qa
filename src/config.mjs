@@ -112,7 +112,11 @@ export function normalise(raw, { dir, pkg, configPath }) {
   }
 
   const removedSettings = raw.removedSettings ?? [];
-  if (!Array.isArray(removedSettings) || removedSettings.some((key) => typeof key !== 'string')) {
+  // Array.from visits holes, which .some() would skip.
+  if (
+    !Array.isArray(removedSettings) ||
+    Array.from(removedSettings).some((key) => typeof key !== 'string')
+  ) {
     throw new Error('"removedSettings" must be a list of custom setting keys.');
   }
 

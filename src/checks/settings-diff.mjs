@@ -16,7 +16,18 @@ export async function checkSettingsDiff(config) {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
-  const skip = (message) => [{ check: CHECK, level: 'info', message }];
+  const now = config.pkg.config?.custom ?? {};
+  const intended = new Set(config.removedSettings ?? []);
+  // Needs no release, so it runs even when the comparison below is skipped.
+  const stillPresent = [...intended]
+    .filter((key) => Object.hasOwn(now, key))
+    .map((key) => ({
+      check: CHECK,
+      level: 'warning',
+      message: `removedSettings lists config.custom.${key}, but package.json still has it.`,
+      file: FILE,
+    }));
+  const skip = (message) => [...stillPresent, { check: CHECK, level: 'info', message }];
 
   try {
     git('rev-parse', '--git-dir');
@@ -41,11 +52,9 @@ export async function checkSettingsDiff(config) {
   }
 
   const before = previous.config?.custom ?? {};
-  const now = config.pkg.config?.custom ?? {};
-  const intended = new Set(config.removedSettings ?? []);
-  const results = [];
+  const results = [...stillPresent];
   for (const [key, setting] of Object.entries(before)) {
-    if (!(key in now)) {
+    if (!Object.hasOwn(now, key)) {
       results.push({
         check: CHECK,
         level: intended.has(key) ? 'warning' : 'error',
@@ -64,14 +73,7 @@ export async function checkSettingsDiff(config) {
     }
   }
   for (const key of intended) {
-    if (key in now) {
-      results.push({
-        check: CHECK,
-        level: 'warning',
-        message: `removedSettings lists config.custom.${key}, but package.json still has it.`,
-        file: FILE,
-      });
-    } else if (!(key in before)) {
+    if (!Object.hasOwn(now, key) && !Object.hasOwn(before, key)) {
       results.push({
         check: CHECK,
         level: 'info',
